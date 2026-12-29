@@ -15,27 +15,48 @@ window.addEventListener('appinstalled',off)})()</script><base target="_blank"><s
 (function(){
 var F=document.querySelector('#gate form'),M=document.getElementById('gm'),I=document.getElementById('gc'),KC='sakan_code';
 function ls(v){try{if(v===undefined)return localStorage.getItem(KC)||'';v?localStorage.setItem(KC,v):localStorage.removeItem(KC)}catch(e){return''}}
-function run(code,m,q){if(window.APP_API)return fetch(APP_API,{method:'POST',credentials:'omit',body:JSON.stringify([code,m,JSON.stringify(q||{})])}).then(function(r){return r.text()}).then(function(s){try{return JSON.parse(s)}catch(e){throw{err:'net'}}},function(){throw{err:'net'}}).then(function(r){if(r.err)throw r;return r});return new Promise(function(res,rej){google.script.run.withSuccessHandler(function(s){var r;try{r=JSON.parse(s)}catch(e){return rej({err:'net'})}r.err?rej(r):res(r)}).withFailureHandler(function(e){rej({err:'net',msg:e&&e.message})}).api(code,m,JSON.stringify(q||{}))})}
+var fly=0;function run(code,m,q){fly++;var p=run0(code,m,q),d=function(){fly--};p.then(d,d);return p}
+function run0(code,m,q){if(window.APP_API)return fetch(APP_API,{method:'POST',credentials:'omit',body:JSON.stringify([code,m,JSON.stringify(q||{})])}).then(function(r){return r.text()}).then(function(s){try{return JSON.parse(s)}catch(e){throw{err:'net'}}},function(){throw{err:'net'}}).then(function(r){if(r.err)throw r;return r});return new Promise(function(res,rej){google.script.run.withSuccessHandler(function(s){var r;try{r=JSON.parse(s)}catch(e){return rej({err:'net'})}r.err?rej(r):res(r)}).withFailureHandler(function(e){rej({err:'net',msg:e&&e.message})}).api(code,m,JSON.stringify(q||{}))})}
+/* Short codes: what a person types (8 or more) is stretched here into the long code the server keeps, so the short one is never sent or stored. Long codes (16 or more) work as before. */
+var TAG='SK8';
+function tidy(c){return String(c||'').replace(/[٠-٩]/g,function(x){return '٠١٢٣٤٥٦٧٨٩'.indexOf(x)}).replace(/[\s\u200e\u200f]/g,'').toUpperCase()}
+async function long(c){c=tidy(c);if(c.length>=16)return c;var E=new TextEncoder(),k=await crypto.subtle.importKey('raw',E.encode(c),'PBKDF2',false,['deriveBits']),b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:E.encode('sakan-wahdat-1'),iterations:150000},k,160)),A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',o=TAG;for(var i=0;i<20;i++)o+=A[b[i]&31];return o}
+function rnd(){var A='ABCDEFGHJKMNPQRSTUVWXYZ',N='23456789',P=A+N,o;do{var b=new Uint8Array(64);crypto.getRandomValues(b);o=[].filter.call(b,function(x){return x<248}).slice(0,8).map(function(x){return P[x%31]}).join('')}while(!/[A-Z]/.test(o)||!/[2-9]/.test(o)||weak(o));return o}
+function weak(c){if(c.length<8)return 'لازم 8 حروف وأرقام أو أكتر';if(c.length>=16)return /^[A-Z0-9]{16,40}$/.test(c)?'':'الكود طويل زيادة. خليه من 8 لـ 15';if(!/\d/.test(c)||!/[^\d]/.test(c))return 'لازم يكون فيه حروف وأرقام مع بعض';
+ if(new Set(c).size<5||/0123|1234|2345|3456|4567|5678|6789|9876|8765|7654|6543|5432|4321|ABCD|QWER|(.)\1\1/.test(c)||/(19|20)\d\d/.test(c)||/01[0125]\d{4}/.test(c)||/SALMA|OMNIA|DANDRAW|MOHAM|YOUS+EF|SAKAN|WAHDA|TORK|PASS|ADMIN|سلم|امني|أمني|محمد|دندر|يوسف|سكن/.test(c))return 'ده سهل حد يخمّنه (اسم أو سنة أو أرقام ورا بعض). غيّره شوية';return ''}
+function codes(){
+ if(!window.modal||!window.__online)return;var box=function(t,h,save){modal(t,'<label class="fl">الكود الجديد<input id="scn" class="num" dir="ltr" autocomplete="off" maxlength="40" style="font-size:22px;font-weight:800;text-align:center;letter-spacing:.08em;text-transform:uppercase"></label><div class="hint">'+h+'</div><div id="sce" style="color:#a3262a;font-weight:700;margin-top:6px"></div>','<button class="btn pri" id="scb">✓ احفظ الكود</button><button class="btn" id="scr">🎲 غيره</button><button class="btn ghost" onclick="closeM()">إلغاء</button>');
+  var I2=document.getElementById('scn'),E2=document.getElementById('sce'),B=document.getElementById('scb');I2.value=rnd();document.getElementById('scr').onclick=function(){I2.value=rnd();E2.textContent=''};
+  B.onclick=async function(){var c=tidy(I2.value),w=weak(c);if(w){E2.textContent=w;return}B.disabled=true;E2.textContent='بيحفظ…';try{await save(c);done(c)}catch(e){B.disabled=false;E2.textContent=e.err==='net'?'النت قطع. جرّب تاني.':e.err==='auth'?'الكود القديم اتغيّر. اقفل الصفحة وافتحها تاني.':e.msg||'ماقدرتش أغيّر الكود. جرّب تاني.'}}};
+ var done=function(c){modal('✓ الكود اتغيّر','<div class="num" id="scd" dir="ltr" style="font-size:26px;font-weight:800;text-align:center;padding:12px;letter-spacing:.08em;user-select:all"></div><div class="hint">احفظه دلوقتي، مش هيتعرض تاني. القديم وقف، والدخول بالجديد من لينك التطبيق.</div>','<button class="btn pri" id="scc">📋 انسخ</button><button class="btn ghost" onclick="closeM()">تمام</button>');document.getElementById('scd').textContent=c;document.getElementById('scc').onclick=function(){copyTxt(c,'اتنسخ الكود ✓')}};
+ /* the reply can be lost after the server has already changed the code, so a failed call is checked with the new code */
+ var change=async function(old,c){var n=await long(c);try{await run(old,'myCode',{code:n})}catch(e){if(e.err!=='net')throw e;try{await run(n,'login')}catch(x){throw e}}return n};
+ var NOTE='ده كود جاهز، وتقدر تكتب غيره: 8 حروف وأرقام أو أكتر. بلاش اسم أو سنة، عشان الكود بيفتح بيانات العملاء.';
+ myCode=function(){box('🔑 غيّر كود دخولي',NOTE,async function(c){var S=__online.ST;while(S.busy||S.pull||fly)await new Promise(function(r){setTimeout(r,120)});S.busy=S.pull=true;try{var n=await change(ONLINE.code(),c);ONLINE.setCode(n);if(V.pp)V.pp.forEach(function(p){if(p.name===ONLINE.me.name)p.code=n})}finally{S.busy=S.pull=false}__online.sync()})};
+ ppCode=function(i){var p=V.pp[i];if(p.name===ONLINE.me.name)return myCode();var s=p.code.indexOf(TAG)===0&&p.code.length===23;
+  modal('🔑 كود دخول <span id="scw"></span>',(s?'<div class="hint" style="font-size:13px">الكود القصير مش بيتعرض بعد ما اتحفظ. لو اتنسي، اعمل واحد جديد.</div>':'<div class="num" id="scd" dir="ltr" style="font-size:20px;font-weight:800;text-align:center;padding:12px;user-select:all"></div>')+(p.on?'':'<div class="hint">دخوله موقوف. رجّع دخوله الأول عشان تغيّر الكود.</div>'),(p.on?'<button class="btn pri" id="scx">🔑 اعمله كود قصير</button>':'')+(s?'':'<button class="btn" id="scc">📋 انسخ</button>')+'<button class="btn ghost" onclick="closeM()">قفل</button>');
+  document.getElementById('scw').textContent=p.name;if(!s){document.getElementById('scd').textContent=p.code;document.getElementById('scc').onclick=function(){copyTxt(p.code,'اتنسخ الكود ✓')}}
+  if(p.on)document.getElementById('scx').onclick=function(){box('🔑 كود جديد',NOTE,async function(c){p.code=await change(p.code,c)})}}}
 function ask(t){F.className='';M.textContent=t;I.focus()}
 function idb(mode,f){return new Promise(function(res){try{var r=indexedDB.open('sakan_online_page',1);r.onupgradeneeded=function(){r.result.createObjectStore('p')};r.onerror=function(){res(null)};r.onsuccess=function(){try{var t=r.result.transaction('p',mode),q=f(t.objectStore('p'));t.oncomplete=function(){r.result.close();res(q.result)};t.onerror=t.onabort=function(){res(null)}}catch(e){res(null)}}}catch(e){res(null)}})}
 async function page(code,ver){
  var c=await idb('readonly',function(s){return s.get('page')});if(c&&c.ver===ver)return c.s;
  var a=await run(code,'part',{i:0}),L=[a.s],P=[];for(var i=1;i<a.n;i++)P.push(run(code,'part',{i:i}).then(function(x){return x.s}));
  var s=L.concat(await Promise.all(P)).join('');idb('readwrite',function(t){return t.put({ver:ver,s:s},'page')});return s}
-async function start(code){
+async function start(code){var typed=code;code=await long(code);
  F.className='w';M.textContent='بيفتح…';
  try{var me=await run(code,'login');if(!me.ver){return ask('السايت لسه مترفعش على الدرايف (site.html).')}
   M.textContent='أهلاً '+me.name+'، بيحمّل الوحدات…';var R=await Promise.all([page(code,me.ver),run(code,'pull',{since:0})]);ls(code);
-  window.ONLINE={me:me,rev:R[1].rev,recs:R[1].recs,run:function(m,q){return run(code,m,q)},probe:function(c){return run(c,'login')},setCode:function(c){code=c;ls(c)},out:function(){ls('');try{indexedDB.deleteDatabase('sakan_unit_photos');indexedDB.deleteDatabase('sakan_online_page')}catch(e){}document.body.innerHTML='<p style="padding:40px;text-align:center;font-family:Tahoma">خرجت من السايت. تقدر تقفل الصفحة.</p>'}};
+  window.ONLINE={me:me,rev:R[1].rev,recs:R[1].recs,run:function(m,q){return run(code,m,q)},probe:function(c){return run(c,'login')},code:function(){return code},setCode:function(c){code=c;ls(c)},out:function(){ls('');try{indexedDB.deleteDatabase('sakan_unit_photos');indexedDB.deleteDatabase('sakan_online_page')}catch(e){}document.body.innerHTML='<p style="padding:40px;text-align:center;font-family:Tahoma">خرجت من السايت. تقدر تقفل الصفحة.</p>'}};
   try{delete window.showOpenFilePicker;delete window.showSaveFilePicker;delete window.showDirectoryPicker}catch(e){}
   var D=new DOMParser().parseFromString(R[0],'text/html');
   D.querySelectorAll('style,link[rel=stylesheet]').forEach(function(x){document.head.appendChild(document.importNode(x,true))});
   var S=[].slice.call(D.querySelectorAll('script'));S.forEach(function(x){x.remove()});
   [].slice.call(D.body.childNodes).forEach(function(x){document.body.appendChild(document.importNode(x,true))});
   S.forEach(function(x){var s=document.createElement('script');s.textContent=x.textContent;document.body.appendChild(s)});
-  document.getElementById('gate').remove();
- }catch(e){if(e.err==='auth'){ls('');ask('الكود ده مش صح أو اتوقف.')}else{ask('ماقدرتش أفتح السايت. اتأكد من النت ودوس دخول تاني.'+(e.msg?' ('+e.msg+')':''));I.value=code}}}
-F.onsubmit=function(e){e.preventDefault();var c=I.value.trim().toUpperCase();if(c)start(c)};
+  codes();document.getElementById('gate').remove();
+ }catch(e){if(e.err==='auth'){ls('');ask('الكود ده مش صح أو اتوقف.')}else{ask('ماقدرتش أفتح السايت. اتأكد من النت ودوس دخول تاني.'+(e.msg?' ('+e.msg+')':''));I.value=typed}}}
+F.onsubmit=function(e){e.preventDefault();var c=tidy(I.value);if(!c)return;if(c.length<8)return ask('الكود 8 حروف وأرقام على الأقل.');start(c)};
 (window.APP_API?function(f){f({hash:''})}:google.script.url.getLocation)(function(l){var c=String((l&&l.hash)||'').replace(/^k=/,'').trim()||ls();c?start(c.toUpperCase()):ask('اكتب كود الدخول بتاعك.')});
 })();
 </script></body></html>
